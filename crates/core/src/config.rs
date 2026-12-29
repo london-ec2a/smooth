@@ -123,9 +123,9 @@ impl Island {
         Island::Tray,
         Island::ShowDesktop,
     ];
-    /// The pill and the apps are the bar itself; the rest can be switched off.
+    /// The apps and the status are the bar itself; the rest (including the greeting pill) can be switched off.
     pub fn fixed(self) -> bool {
-        matches!(self, Island::Pill | Island::Apps | Island::Status)
+        matches!(self, Island::Apps | Island::Status)
     }
 }
 

@@ -283,6 +283,14 @@ fn rows(l: &mut List, p: Page) {
             l.toggle(tr("Two rows"), tr("Show app icons across two grouped rows"), cfg.bar.rows == 2, |c| c.bar.rows = if c.bar.rows == 2 { 1 } else { 2 });
             l.pick(tr("App grouping"), "", picks!(cfg.bar.group_mode, bar.group_mode; tr("In order (5–10)") => GroupMode::Order, tr("By nature") => GroupMode::Nature, tr("Manual") => GroupMode::Manual));
             l.toggle(tr("Show names while pointing"), "", cfg.bar.labels, |c| c.bar.labels ^= true);
+            l.toggle(tr("Show greeting pill"), tr("Hide Good morning / afternoon on the bar"), cfg.bar.order.contains(&Island::Pill), |c| {
+                if c.bar.order.contains(&Island::Pill) {
+                    c.bar.order.retain(|i| *i != Island::Pill);
+                } else {
+                    let at = c.bar.order.iter().position(|i| *i == Island::Apps).unwrap_or(c.bar.order.len());
+                    c.bar.order.insert(at, Island::Pill);
+                }
+            });
             for id in &cfg.bar.hidden_apps {
                 let k = id.clone();
                 l.button(&st.app_name(id), tr("Hidden from the bar"), tr("Show again"), Act::Set(Rc::new(move |c| c.bar.hidden_apps.retain(|x| *x != k))));
