@@ -180,6 +180,15 @@ pub struct Look {
     pub album_colour: bool,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GroupMode {
+    #[default]
+    Order,
+    Nature,
+    Manual,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Bar {
@@ -208,6 +217,12 @@ pub struct Bar {
     pub tray_pins: Vec<String>,
     /// Persistent notification icon identities hidden from the bar. Empty by default so all icons show.
     pub tray_hidden: Vec<String>,
+    /// Number of app-icon rows on the bar (1 or 2).
+    pub rows: u8,
+    /// How apps are grouped when rows == 2: order (5-10 per group), nature, or manual.
+    pub group_mode: GroupMode,
+    /// Manual app id -> group name mapping. Empty groups disappear automatically.
+    pub app_groups: BTreeMap<String, String>,
 }
 
 impl Bar {
@@ -224,6 +239,52 @@ impl Bar {
             }
         } else {
             self.tray_hidden.push(key.to_owned());
+        }
+    }
+
+    pub fn set_app_group(&mut self, app_id: &str, group: Option<&str>) {
+        match group.map(str::trim).filter(|g| !g.is_empty()) {
+            Some(name) => { self.app_groups.insert(app_id.to_owned(), name.to_owned()); }
+            None => { self.app_groups.remove(app_id); }
+        }
+    }
+
+    pub fn classify_app_nature(name_or_id: &str) -> &'static str {
+        let s = name_or_id.to_lowercase();
+        if ["chrome", "edge", "firefox", "brave", "opera", "arc", "zen"].iter().any(|k| s.contains(k)) { "Browsers" }
+        else if ["code", "vscode", "cursor", "zed", "terminal", "pwsh", "powershell", "cmd", "git", "docker", "wt", "windows terminal"].iter().any(|k| s.contains(k)) { "Dev" }
+        else if ["teams", "slack", "discord", "mail", "outlook", "thunderbird", "qq", "telegram", "whatsapp", "wechat"].iter().any(|k| s.contains(k)) { "Chat & Mail" }
+        else if ["spotify", "obs", "vlc", "sharex", "flameshot", "music", "media", "video", "photo"].iter().any(|k| s.contains(k)) { "Media" }
+        else if ["trading", "openbb", "fincept", "lumibot", "tv", "tradingview", "broker"].iter().any(|k| s.contains(k)) { "Trading" }
+        else if ["explorer", "files", "doublecmd", "yazi", "settings", "task", "argus", "system", "powertoys", "hwmonitor", "windirstat", "smooth"].iter().any(|k| s.contains(k)) { "System" }
+        else { "Apps" }
+    }
+
+    /// Groups active app IDs dynamically; empty groups automatically disappear.
+    pub fn group_apps(&self, ids: &[String], chunk_size: usize) -> Vec<(String, Vec<String>)> {
+        let chunk = chunk_size.clamp(5, 10);
+        match self.group_mode {
+            GroupMode::Order => ids
+                .chunks(chunk)
+                .enumerate()
+                .map(|(i, c)| (format!("Group {}", i + 1), c.to_vec()))
+                .collect(),
+            GroupMode::Nature => {
+                let mut map: BTreeMap<String, Vec<String>> = BTreeMap::new();
+                for id in ids {
+                    let g = self.app_groups.get(id).map(String::as_str).unwrap_or_else(|| Self::classify_app_nature(id));
+                    map.entry(g.to_owned()).or_default().push(id.clone());
+                }
+                map.into_iter().filter(|(_, v)| !v.is_empty()).collect()
+            }
+            GroupMode::Manual => {
+                let mut map: BTreeMap<String, Vec<String>> = BTreeMap::new();
+                for id in ids {
+                    let g = self.app_groups.get(id).map(String::as_str).unwrap_or("Other");
+                    map.entry(g.to_owned()).or_default().push(id.clone());
+                }
+                map.into_iter().filter(|(_, v)| !v.is_empty()).collect()
+            }
         }
     }
 
@@ -393,6 +454,9 @@ impl Default for Bar {
             start_pins: None,
             tray_pins: vec![],
             tray_hidden: vec![],
+            rows: 1,
+            group_mode: GroupMode::Order,
+            app_groups: BTreeMap::new(),
         }
     }
 }

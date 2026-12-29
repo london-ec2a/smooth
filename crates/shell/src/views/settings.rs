@@ -280,6 +280,8 @@ fn rows(l: &mut List, p: Page) {
                 l.ui.right(&format!("{} px", size as u32), rect(q.right() - 58.0, q.y, 58.0, q.h), 12.5, 400, color);
             }
             l.toggle(tr("Magnify icons"), "", cfg.bar.magnify, |c| c.bar.magnify ^= true);
+            l.toggle(tr("Two rows"), tr("Show app icons across two grouped rows"), cfg.bar.rows == 2, |c| c.bar.rows = if c.bar.rows == 2 { 1 } else { 2 });
+            l.pick(tr("App grouping"), "", picks!(cfg.bar.group_mode, bar.group_mode; tr("In order (5–10)") => GroupMode::Order, tr("By nature") => GroupMode::Nature, tr("Manual") => GroupMode::Manual));
             l.toggle(tr("Show names while pointing"), "", cfg.bar.labels, |c| c.bar.labels ^= true);
             for id in &cfg.bar.hidden_apps {
                 let k = id.clone();
