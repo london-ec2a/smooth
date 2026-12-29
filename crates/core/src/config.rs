@@ -217,6 +217,8 @@ pub struct Bar {
     pub tray_pins: Vec<String>,
     /// Persistent notification icon identities hidden from the bar. Empty by default so all icons show.
     pub tray_hidden: Vec<String>,
+    /// Merge Disk, RAM, CPU, and Network speed into a single compact island to save space.
+    pub compact_stats: bool,
     /// Number of app-icon rows on the bar (1 or 2).
     pub rows: u8,
     /// How apps are grouped when rows == 2: order (5-10 per group), nature, or manual.
@@ -325,10 +327,10 @@ pub struct Home {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PillWeather {
+    #[default]
     Greeting,
     Rain,
     Temp,
-    #[default]
     Both,
 }
 
@@ -454,6 +456,7 @@ impl Default for Bar {
             start_pins: None,
             tray_pins: vec![],
             tray_hidden: vec![],
+            compact_stats: false,
             rows: 1,
             group_mode: GroupMode::Order,
             app_groups: BTreeMap::new(),
@@ -467,7 +470,7 @@ impl Default for Home {
 }
 impl Default for WeatherCfg {
     fn default() -> Self {
-        Self { town: None, units: Units::Celsius, pill_mode: PillWeather::Both, pill_hours: 6 }
+        Self { town: None, units: Units::Celsius, pill_mode: PillWeather::Greeting, pill_hours: 6 }
     }
 }
 impl Default for SearchCfg {

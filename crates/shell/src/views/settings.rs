@@ -291,6 +291,7 @@ fn rows(l: &mut List, p: Page) {
                     c.bar.order.insert(at, Island::Pill);
                 }
             });
+            l.toggle(tr("Merge stats into one island"), tr("Combine Disk, RAM, CPU, and Network speed to save space"), cfg.bar.compact_stats, |c| c.bar.compact_stats ^= true);
             for id in &cfg.bar.hidden_apps {
                 let k = id.clone();
                 l.button(&st.app_name(id), tr("Hidden from the bar"), tr("Show again"), Act::Set(Rc::new(move |c| c.bar.hidden_apps.retain(|x| *x != k))));

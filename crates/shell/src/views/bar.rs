@@ -333,18 +333,43 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
             f.sized(&bytes(s.mem_used), &bytes(s.mem_total), 12.5, 400, c.dim);
         }
         Island::Cpu => {
-            let v = st.stats.cpu;
-            f.icon(g::CPU, 15.0, c.dim);
-            f.gap(7.0);
-            f.sized(&percent(v), "88%", 13.0, 600, c.text);
-            f.gap(8.0);
-            f.add(52.0, |ui, r| {
-                let mut h: Vec<f32> = st.cpu.iter().copied().collect();
-                while h.len() < 30 {
-                    h.insert(0, 0.0);
-                }
-                ui.p.chart(rect(r.x, 11.0, r.w, r.h - 22.0), &h[h.len() - 30..], 1.6, load_color(&c, v), true);
-            });
+            if st.cfg.bar.compact_stats {
+                let s = &st.stats;
+                let disk_free = s.disks.first().map(|d| bytes(d.free)).unwrap_or_else(|| "—".into());
+                let ram = if s.mem_total > 0 { s.mem_used as f32 / s.mem_total as f32 } else { 0.0 };
+                f.icon(g::DISK, 13.0, c.dim);
+                f.gap(4.0);
+                f.text(&disk_free, 12.0, 600, c.text);
+                f.gap(8.0);
+                f.icon(g::MEMORY, 13.0, c.dim);
+                f.gap(4.0);
+                f.text(&percent(ram), 12.0, 600, c.text);
+                f.gap(8.0);
+                f.icon(g::CPU, 13.0, c.dim);
+                f.gap(4.0);
+                f.text(&percent(s.cpu), 12.0, 600, load_color(&c, s.cpu));
+                f.gap(8.0);
+                f.text("↓", 12.0, 600, c.accent);
+                f.gap(3.0);
+                f.text(&speed(s.down), 12.0, 400, c.text);
+                f.gap(6.0);
+                f.text("↑", 12.0, 600, c.accent);
+                f.gap(3.0);
+                f.text(&speed(s.up), 12.0, 400, c.text);
+            } else {
+                let v = st.stats.cpu;
+                f.icon(g::CPU, 15.0, c.dim);
+                f.gap(7.0);
+                f.sized(&percent(v), "88%", 13.0, 600, c.text);
+                f.gap(8.0);
+                f.add(52.0, |ui, r| {
+                    let mut h: Vec<f32> = st.cpu.iter().copied().collect();
+                    while h.len() < 30 {
+                        h.insert(0, 0.0);
+                    }
+                    ui.p.chart(rect(r.x, 11.0, r.w, r.h - 22.0), &h[h.len() - 30..], 1.6, load_color(&c, v), true);
+                });
+            }
         }
         Island::Disk => {
             let d = st.stats.disks.first().cloned().unwrap_or_default();
