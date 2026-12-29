@@ -12,7 +12,7 @@ const PAD: f32 = 16.0;
 const TRAY_COLS: usize = 8;
 
 fn tray(st: &State) -> Vec<usize> {
-    st.tray.iter().enumerate().filter(|(_, i)| i.image.is_some()).map(|(i, _)| i).collect()
+    (0..st.tray.len()).collect()
 }
 
 fn tray_group(icon: &smooth_platform::tray::Icon) -> &'static str {
