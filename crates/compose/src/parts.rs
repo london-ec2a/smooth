@@ -282,21 +282,25 @@ impl Lens {
     pub fn new(gfx: &Gfx) -> Result<Lens> {
         let props = gfx.compositor.CreatePropertySet()?;
         props.InsertScalar(h!("x"), 0.0)?;
+        props.InsertScalar(h!("y"), 0.0)?;
         props.InsertScalar(h!("k"), 0.0)?;
         Ok(Lens { props })
     }
-    /// Let a visual centred at `x` (in the lens' coordinates) grow up to `max` times.
+    /// Let a visual centred at `(x, y)` (in the lens' coordinates) grow up to `max` times.
     pub fn attach(&self, v: &Visual, reach: f32, max: f32) -> Result<()> {
         let c = v.Compositor()?;
-        let near = "Max(0, 1 - Abs(this.Target.Offset.X + this.Target.Size.X / 2 - l.x) / r)";
+        let dx = "(this.Target.Offset.X + this.Target.Size.X / 2 - l.x)";
+        let dy = "(this.Target.Offset.Y + this.Target.Size.Y / 2 - l.y)";
+        let near = format!("Max(0, 1 - Sqrt({dx} * {dx} + {dy} * {dy}) / r)");
         let e = c.CreateExpressionAnimationWithExpression(&HSTRING::from(format!("Vector3(1 + l.k * m * {near} * {near} * (3 - 2 * {near}), 1 + l.k * m * {near} * {near} * (3 - 2 * {near}), 1)")))?;
         e.SetReferenceParameter(h!("l"), &self.props)?;
         e.SetScalarParameter(h!("r"), reach)?;
         e.SetScalarParameter(h!("m"), max - 1.0)?;
         v.StartAnimation(h!("Scale"), &e)
     }
-    pub fn follow(&self, x: f32) -> Result<()> {
-        self.props.InsertScalar(h!("x"), x)
+    pub fn follow(&self, x: f32, y: f32) -> Result<()> {
+        self.props.InsertScalar(h!("x"), x)?;
+        self.props.InsertScalar(h!("y"), y)
     }
     /// 1 while the pointer is over the bar, 0 otherwise.
     pub fn strength(&self, k: f32, time: Duration) -> Result<()> {

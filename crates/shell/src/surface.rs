@@ -40,8 +40,8 @@ fn strip(i: i32, total: f32, k: f32) -> (f32, f32) {
 fn tile(k: f32) -> f32 {
     (TILE * k).round() / k
 }
-/// How much an icon grows right under the pointer (macOS Dock-style magnification).
-const GROWTH: f32 = 1.85;
+/// How much the hovered icon grows (single-icon magnification).
+const GROWTH: f32 = 1.55;
 
 pub fn px(r: Rect, k: f32) -> Rect {
     let (x, y) = ((r.x * k).round(), (r.y * k).round());
@@ -497,7 +497,7 @@ impl Page {
                     if fresh && s.magnify {
                         holder.SetCenterPoint(Vector3 { X: r.w / 2.0, Y: self.ground(cx, r.h), Z: 0.0 })?;
                         if cx.st.cfg.bar.magnify {
-                            cx.lens.attach(&holder.cast()?, 125.0 * k, GROWTH)?;
+                            cx.lens.attach(&holder.cast()?, 30.0 * k, GROWTH)?;
                         }
                     }
                     if self.held.as_deref() != Some(&s.key) {
