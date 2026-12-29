@@ -226,6 +226,22 @@ impl Bar {
             self.tray_hidden.push(key.to_owned());
         }
     }
+
+    pub fn set_tray_group_shown(&mut self, keys: &[String], show: bool) {
+        if show {
+            self.tray_hidden.retain(|k| !keys.iter().any(|x| x == k));
+            if !keys.is_empty() && !self.order.contains(&Island::Tray) {
+                let at = self.order.iter().position(|i| *i == Island::Status).unwrap_or(0);
+                self.order.insert(at, Island::Tray);
+            }
+        } else {
+            for key in keys {
+                if !self.tray_hidden.iter().any(|k| k == key) {
+                    self.tray_hidden.push(key.clone());
+                }
+            }
+        }
+    }
 }
 
 impl Bar {
@@ -523,6 +539,11 @@ mod tests {
         assert!(c.bar.is_tray_shown("app:chat:1"));
         assert!(c.bar.order.windows(2).any(|pair| pair == [Island::Tray, Island::Status]));
         assert_eq!(c.bar.order.iter().filter(|i| **i == Island::Tray).count(), 1);
+        let group = vec!["app:a:1".to_owned(), "app:b:2".to_owned()];
+        c.bar.set_tray_group_shown(&group, false);
+        assert!(!c.bar.is_tray_shown("app:a:1") && !c.bar.is_tray_shown("app:b:2"));
+        c.bar.set_tray_group_shown(&group, true);
+        assert!(c.bar.is_tray_shown("app:a:1") && c.bar.is_tray_shown("app:b:2"));
     }
     #[test]
     fn languages_round_trip() {

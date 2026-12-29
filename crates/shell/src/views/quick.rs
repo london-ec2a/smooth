@@ -12,7 +12,37 @@ const PAD: f32 = 16.0;
 const TRAY_COLS: usize = 8;
 
 fn tray(st: &State) -> Vec<usize> {
-    st.tray.iter().enumerate().filter(|(_, i)| i.available()).map(|(i, _)| i).collect()
+    st.tray.iter().enumerate().filter(|(_, i)| i.image.is_some()).map(|(i, _)| i).collect()
+}
+
+fn tray_group(icon: &smooth_platform::tray::Icon) -> &'static str {
+    if icon.of_windows() {
+        "System"
+    } else if icon.hidden {
+        "Hidden by app"
+    } else {
+        "Apps"
+    }
+}
+
+fn tray_groups(st: &State) -> Vec<(&'static str, Vec<usize>)> {
+    const ORDER: [&str; 3] = ["Apps", "System", "Hidden by app"];
+    ORDER
+        .iter()
+        .copied()
+        .filter_map(|group| {
+            let mut items: Vec<usize> = tray(st).into_iter().filter(|&i| tray_group(&st.tray[i]) == group).collect();
+            if items.is_empty() {
+                return None;
+            }
+            items.sort_by_key(|&i| tray_label(st, i).to_lowercase());
+            Some((group, items))
+        })
+        .collect()
+}
+
+pub(super) fn set_group_shown(keys: Vec<String>, show: bool) -> Act {
+    Act::Set(Rc::new(move |cfg| cfg.bar.set_tray_group_shown(&keys, show)))
 }
 
 fn tray_label(st: &State, i: usize) -> String {
@@ -367,18 +397,27 @@ pub fn body(ui: &mut Ui, q: Quick) {
     let mut a = ui.p.area();
     match q {
         Quick::Tray => {
-            for i in tray(st) {
-                let r = a.cut_top(46.0).inset(0.0, 2.0);
-                let key = st.tray[i].pin_key.clone();
-                let label = tray_label(st, i);
-                let on = st.cfg.bar.is_tray_shown(&key);
-                ui.p.fill(r, 13.0, c.card);
-                ui.toggle(r, 12.0, 13.0, on, &label, toggle_pin(key));
-                let mut row = r.inset(12.0, 0.0);
-                ui.picture(&IconRef::File(format!("tray:{i}")), row.cut_left(22.0).center(16.0, 16.0));
-                row.cut_left(10.0);
-                row.cut_right(54.0);
-                ui.text(&label, row, 13.0, 500, c.text);
+            for (group, items) in tray_groups(st) {
+                let keys: Vec<String> = items.iter().map(|&i| st.tray[i].pin_key.clone()).collect();
+                let group_on = keys.iter().any(|k| st.cfg.bar.is_tray_shown(k));
+                let hr = a.cut_top(34.0).inset(4.0, 2.0);
+                let title = format!("{group} ({})", items.len());
+                ui.toggle(hr, 10.0, 12.0, group_on, &title, set_group_shown(keys, !group_on));
+                ui.text(&title, hr, 12.5, 600, c.dim);
+                for i in items {
+                    let r = a.cut_top(46.0).inset(0.0, 2.0);
+                    let key = st.tray[i].pin_key.clone();
+                    let label = tray_label(st, i);
+                    let on = st.cfg.bar.is_tray_shown(&key);
+                    ui.p.fill(r, 13.0, c.card);
+                    ui.toggle(r, 12.0, 13.0, on, &label, toggle_pin(key));
+                    let mut row = r.inset(12.0, 0.0);
+                    ui.picture(&IconRef::File(format!("tray:{i}")), row.cut_left(22.0).center(16.0, 16.0));
+                    row.cut_left(10.0);
+                    row.cut_right(54.0);
+                    ui.text(&label, row, 13.0, 500, c.text);
+                }
+                a.cut_top(6.0);
             }
         }
         Quick::Wifi => {

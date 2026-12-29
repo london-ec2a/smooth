@@ -236,7 +236,7 @@ pub fn battery_glyph(b: &smooth_platform::power::Battery) -> char {
 }
 
 fn pinned_tray(st: &State) -> impl Iterator<Item = usize> + '_ {
-    st.tray.iter().enumerate().filter(|(_, t)| t.available() && st.cfg.bar.is_tray_shown(&t.pin_key)).map(|(i, _)| i)
+    st.tray.iter().enumerate().filter(|(_, t)| t.image.is_some() && st.cfg.bar.is_tray_shown(&t.pin_key)).map(|(i, _)| i)
 }
 
 fn tray(f: &mut Flow, st: &State, ctx: Ctx) {
