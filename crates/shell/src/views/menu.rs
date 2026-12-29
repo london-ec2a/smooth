@@ -122,7 +122,7 @@ fn items(st: &State, monitor: isize, m: &Menu) -> Vec<Option<Item>> {
             i(g::POWER, tr("Shut down"), Act::Session(Session::ShutDown)),
         ],
         Menu::Tray(pid, key) => {
-            let (glyph, label) = if st.cfg.bar.tray_pins.contains(key) { (g::UNPIN, tr("Unpin from the bar")) } else { (g::PIN, tr("Pin to the bar")) };
+            let (glyph, label) = if st.cfg.bar.is_tray_shown(key) { (g::UNPIN, tr("Hide from the bar")) } else { (g::PIN, tr("Show on the bar")) };
             let mut rows = vec![i(glyph, label, super::quick::toggle_pin(key.clone()))];
             if let Some(pid) = pid {
                 rows.push(bad(g::STOP, tr("End task"), Act::EndProcess(*pid)));

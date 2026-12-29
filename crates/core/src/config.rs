@@ -204,20 +204,26 @@ pub struct Bar {
     pub hidden_apps: Vec<String>,
     pub icons: BTreeMap<String, String>,
     pub start_pins: Option<Vec<String>>,
-    /// Persistent notification icon identities, in the order they were pinned.
+    /// Persistent notification icon identities, in the order they were pinned (kept for config compatibility).
     pub tray_pins: Vec<String>,
+    /// Persistent notification icon identities hidden from the bar. Empty by default so all icons show.
+    pub tray_hidden: Vec<String>,
 }
 
 impl Bar {
+    pub fn is_tray_shown(&self, key: &str) -> bool {
+        !self.tray_hidden.iter().any(|k| k == key)
+    }
+
     pub fn toggle_tray_pin(&mut self, key: &str) {
-        if self.tray_pins.iter().any(|k| k == key) {
-            self.tray_pins.retain(|k| k != key);
-        } else {
-            self.tray_pins.push(key.to_owned());
+        if self.tray_hidden.iter().any(|k| k == key) {
+            self.tray_hidden.retain(|k| k != key);
             if !self.order.contains(&Island::Tray) {
                 let at = self.order.iter().position(|i| *i == Island::Status).unwrap_or(0);
                 self.order.insert(at, Island::Tray);
             }
+        } else {
+            self.tray_hidden.push(key.to_owned());
         }
     }
 }
@@ -356,6 +362,7 @@ impl Default for Bar {
             icons: BTreeMap::new(),
             start_pins: None,
             tray_pins: vec![],
+            tray_hidden: vec![],
         }
     }
 }
@@ -506,18 +513,15 @@ mod tests {
     #[test]
     fn tray_pins_keep_their_order_and_their_place_on_the_bar() {
         let mut c = Config::parse("[bar]\norder = [\"status\", \"pill\", \"apps\"]");
-        assert!(c.bar.tray_pins.is_empty() && !c.bar.order.contains(&Island::Tray));
+        assert!(c.bar.tray_hidden.is_empty());
+        assert!(c.bar.is_tray_shown("app:chat:1"));
         c.bar.toggle_tray_pin("app:chat:1");
-        c.bar.toggle_tray_pin("guid:2222");
-        assert_eq!(c.bar.tray_pins, ["app:chat:1", "guid:2222"]);
-        assert!(c.bar.order.windows(2).any(|pair| pair == [Island::Tray, Island::Status]));
+        assert!(!c.bar.is_tray_shown("app:chat:1"));
+        assert_eq!(c.bar.tray_hidden, ["app:chat:1"]);
         assert_eq!(Config::parse(&toml::to_string_pretty(&c).unwrap()), c);
         c.bar.toggle_tray_pin("app:chat:1");
-        assert_eq!(c.bar.tray_pins, ["guid:2222"]);
-        c.bar.order.rotate_left(1);
-        c.bar.toggle_tray_pin("guid:2222");
-        c.bar.toggle_tray_pin("app:chat:1");
-        assert_eq!(c.bar.order.last(), Some(&Island::Tray));
+        assert!(c.bar.is_tray_shown("app:chat:1"));
+        assert!(c.bar.order.windows(2).any(|pair| pair == [Island::Tray, Island::Status]));
         assert_eq!(c.bar.order.iter().filter(|i| **i == Island::Tray).count(), 1);
     }
     #[test]
