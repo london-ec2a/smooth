@@ -26,10 +26,11 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
     }
     // The apps take what the others leave.
     let n = st.tasks_on(ctx.monitor).len();
+    let slot_w = if st.cfg.bar.rows == 2 { bar::SLOT / 2.0 } else { bar::SLOT };
     loop {
         let others: f32 = items.iter().filter(|i| i.kind != Island::Apps).map(|i| i.w + GAP).sum();
         let (least, room) = (10.0 + bar::SLOT, ctx.w - MARGIN * 2.0 - others);
-        ctx.apps = fit_apps(n, bar::SLOT, least, room);
+        ctx.apps = fit_apps(n, slot_w, least, room);
         if ctx.apps >= n.min(4) && room >= least {
             break;
         }
@@ -71,6 +72,7 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
         let h = match grown {
             Some((i, s)) if i == p.kind => s.1,
             _ if p.kind == Island::Pill => bar::pill_height(st),
+            _ if p.kind == Island::Apps && st.cfg.bar.rows == 2 => bar::H * 2.0 - 4.0,
             _ => bar::H,
         };
         // Panels grow away from the edge.

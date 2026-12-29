@@ -55,7 +55,13 @@ impl<'a, 'p> Flow<'_, 'a, 'p> {
 }
 
 pub fn size(st: &State, sh: &Shared, ctx: Ctx, i: Island) -> (f32, f32) {
-    let h = if i == Island::Pill { pill_height(st) } else { H };
+    let h = if i == Island::Pill {
+        pill_height(st)
+    } else if i == Island::Apps && st.cfg.bar.rows == 2 {
+        H * 2.0 - 4.0
+    } else {
+        H
+    };
     let mut f = Flow { ui: None, sh, c: st.pal, x: 0.0, h };
     island(&mut f, st, ctx, i);
     (f.x.ceil(), h)
@@ -496,6 +502,60 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
     }
     let tasks = st.tasks_on(ctx.monitor);
     let n = tasks.len().min(ctx.apps);
+    if st.cfg.bar.rows == 2 && n > 0 {
+        let ids: Vec<String> = tasks[..n].iter().map(|t| t.id.clone()).collect();
+        let groups = st.cfg.bar.group_apps(&ids, 8);
+        let half = (n + 1) / 2;
+        let row_h = (f.h / 2.0).max(24.0);
+        let mut col = 0usize;
+        let mut row_x = [f.x, f.x];
+        let mut placed_any = [false, false];
+        for (gi, (_gname, gids)) in groups.iter().enumerate() {
+            let ri = if col < half { 0 } else { 1 };
+            if placed_any[ri] && gi > 0 {
+                let div_x = row_x[ri] + 2.0;
+                let div_y = ri as f32 * row_h + 6.0;
+                if let Some(ui) = &mut f.ui {
+                    ui.p.fill(rect(div_x, div_y, 1.0, row_h - 12.0), 0.5, c.faint.alpha(0.35));
+                }
+                row_x[ri] += 6.0;
+            }
+            for id in gids {
+                let Some(t) = tasks[..n].iter().find(|t| &t.id == id) else { continue };
+                let r = rect(row_x[ri], ri as f32 * row_h, SLOT, row_h);
+                if let Some(ui) = &mut f.ui {
+                    let name = st.app_name(&t.id);
+                    let on = t.windows.contains(&st.active);
+                    let alert = st.alert(t);
+                    let open = if t.windows.is_empty() { String::new() } else { format!(", {}", plural(t.windows.len() as u64, "window", "windows")) };
+                    let s = ui.spot(r.center(38.0, row_h - 4.0), &format!("{name}{open}"), 11.0, Act::App(t.id.clone()));
+                    s.alt = Act::Open(What::Menu(Menu::App(t.id.clone())));
+                    s.tip = Some(name.clone());
+                    s.drag = Some(t.id.clone());
+                    s.pic = s.drag.clone();
+                    let ic = (icon.min(row_h - 10.0)).max(16.0);
+                    let icon_r = rect(r.cx() - ic / 2.0, r.cy() - ic / 2.0 - 1.0, ic, ic);
+                    let key = st.cfg.bar.icons.get(&t.id).unwrap_or(&t.id);
+                    let draw = match ui.st.icon(key) {
+                        Some(b) => Drawn::Icon(b, 1.0),
+                        None => Drawn::Letter(name),
+                    };
+                    ui.out.sprites.push(Sprite { key: t.id.clone(), r: icon_r, draw, magnify: true });
+                    if !t.windows.is_empty() {
+                        let w = if on { 16.0 } else if t.windows.len() > 1 { 9.0 } else { 4.0 };
+                        let col_dot = if alert { c.warn } else if on { c.accent } else { c.faint };
+                        ui.out.sprites.push(Sprite { key: format!("dot:{}", t.id), r: rect(r.cx() - w / 2.0, r.bottom() - 4.0, w, 3.0), draw: Drawn::Dot(col_dot), magnify: false });
+                    }
+                }
+                row_x[ri] += SLOT;
+                placed_any[ri] = true;
+                col += 1;
+            }
+        }
+        f.x = row_x[0].max(row_x[1]);
+        f.gap(5.0);
+        return;
+    }
     for t in &tasks[..n] {
         f.add(SLOT, |ui, r| {
             let name = st.app_name(&t.id);
