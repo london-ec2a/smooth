@@ -219,6 +219,8 @@ pub struct Bar {
     pub tray_hidden: Vec<String>,
     /// Merge Disk, RAM, CPU, and Network speed into a single compact island to save space.
     pub compact_stats: bool,
+    /// Show the Start button on the Apps island (toggle in Settings → Bar).
+    pub show_start: bool,
     /// Number of app-icon rows on the bar (1 or 2).
     pub rows: u8,
     /// How apps are grouped when rows == 2: order (5-10 per group), nature, or manual.
@@ -457,6 +459,7 @@ impl Default for Bar {
             tray_pins: vec![],
             tray_hidden: vec![],
             compact_stats: false,
+            show_start: true,
             rows: 1,
             group_mode: GroupMode::Order,
             app_groups: BTreeMap::new(),
