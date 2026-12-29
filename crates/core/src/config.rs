@@ -261,11 +261,25 @@ pub struct Home {
     pub focus_minutes: i64,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PillWeather {
+    Greeting,
+    Rain,
+    Temp,
+    #[default]
+    Both,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WeatherCfg {
     pub town: Option<Town>,
     pub units: Units,
+    /// What the idle pill displays instead of "Good morning": greeting, rain, temp, or both.
+    pub pill_mode: PillWeather,
+    /// Number of upcoming hours to summarize in the idle pill (1..=24).
+    pub pill_hours: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -389,7 +403,7 @@ impl Default for Home {
 }
 impl Default for WeatherCfg {
     fn default() -> Self {
-        Self { town: None, units: Units::Celsius }
+        Self { town: None, units: Units::Celsius, pill_mode: PillWeather::Both, pill_hours: 6 }
     }
 }
 impl Default for SearchCfg {
@@ -545,6 +559,14 @@ mod tests {
         c.bar.set_tray_group_shown(&group, true);
         assert!(c.bar.is_tray_shown("app:a:1") && c.bar.is_tray_shown("app:b:2"));
     }
+    #[test]
+    fn pill_weather_round_trips() {
+        let c = Config::parse("[weather]\npill_mode = \"rain\"\npill_hours = 12\n");
+        assert_eq!(c.weather.pill_mode, PillWeather::Rain);
+        assert_eq!(c.weather.pill_hours, 12);
+        assert_eq!(Config::parse(&toml::to_string_pretty(&c).unwrap()), c);
+    }
+
     #[test]
     fn languages_round_trip() {
         for lang in ["auto", "en", "pl", "ru"] {

@@ -527,6 +527,25 @@ pub fn doing(p: Phase) -> &'static str {
     }
 }
 pub fn greeting(st: &State) -> String {
+    if st.cfg.weather.pill_mode != smooth_core::config::PillWeather::Greeting {
+        if let Some(w) = &st.weather {
+            let hours = st.cfg.weather.pill_hours.clamp(1, 24);
+            let slice: Vec<_> = w.hours.iter().take(hours).collect();
+            if !slice.is_empty() {
+                let lo = slice.iter().map(|(_, t, _, _)| *t).fold(f32::INFINITY, f32::min);
+                let hi = slice.iter().map(|(_, t, _, _)| *t).fold(f32::NEG_INFINITY, f32::max);
+                let max_rain = slice.iter().map(|(_, _, _, r)| *r).fold(0.0_f32, f32::max).round();
+                let temp_text = if (hi - lo).abs() < 0.5 { degrees(st, lo) } else { format!("{}–{}", degrees(st, lo), degrees(st, hi)) };
+                let rain_text = if max_rain >= 10.0 { format!("{max_rain:.0}% rain") } else { "dry".to_string() };
+                return match st.cfg.weather.pill_mode {
+                    smooth_core::config::PillWeather::Rain => format!("{hours}h: {rain_text}"),
+                    smooth_core::config::PillWeather::Temp => format!("{hours}h: {temp_text}"),
+                    smooth_core::config::PillWeather::Both => format!("{hours}h: {temp_text} · {rain_text}"),
+                    smooth_core::config::PillWeather::Greeting => unreachable!(),
+                };
+            }
+        }
+    }
     let hello = match minutes(st.now) / 60 {
         5..=11 => tr("Good morning"),
         12..=17 => tr("Good afternoon"),
