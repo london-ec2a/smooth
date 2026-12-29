@@ -471,7 +471,7 @@ fn rows(l: &mut List, p: Page) {
         Page::About => {
             l.section(smooth_core::APP);
             let u = &st.update;
-            let title = format!("{} {}", tr("Version"), Version::own());
+            let title = format!("{} {}", tr("Version"), display_version());
             let last = || u.looked.map_or(String::new(), |t| tr("looked at {}").replace("{}", &st.clock(minutes(t))));
             match (&u.stage, u.newer()) {
                 (Stage::Fetching(_) | Stage::Ready, _) => drop(l.row(&title, tr("Fetching the new version"), 0.0)),
@@ -486,6 +486,29 @@ fn rows(l: &mut List, p: Page) {
             l.button(tr("Quit"), tr("The Windows taskbar comes back at once"), tr("Quit"), Act::Quit);
         }
     }
+}
+
+/// Shows the exact fork RC version (from SMOOTH_RC_VERSION, a sibling .version file, or the rc folder name).
+fn display_version() -> String {
+    if let Some(v) = option_env!("SMOOTH_RC_VERSION").map(str::trim).filter(|s| !s.is_empty()) {
+        return v.to_owned();
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            if let Ok(text) = std::fs::read_to_string(dir.join(".version")) {
+                let t = text.trim();
+                if !t.is_empty() {
+                    return t.to_owned();
+                }
+            }
+            if let Some(name) = dir.file_name().and_then(|n| n.to_str()) {
+                if name.contains(".rc") {
+                    return name.to_owned();
+                }
+            }
+        }
+    }
+    Version::own().to_string()
 }
 
 /// Limits from anywhere, in the format of `usage::own`.
