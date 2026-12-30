@@ -2,6 +2,7 @@
 use crate::search;
 use crate::state::*;
 use crate::ui::*;
+use std::rc::Rc;
 use smooth_compose::painter::Shared;
 use smooth_core::i18n::tr;
 use smooth_core::rect;
@@ -55,6 +56,48 @@ fn items(st: &State, monitor: isize, m: &Menu) -> Vec<Option<Item>> {
             v.push(None);
             v.push(if t.is_some_and(|t| t.pinned) { i(g::UNPIN, tr("Unpin from the bar"), Act::Unpin(id.clone())) } else { i(g::PIN, tr("Pin to the bar"), Act::Pin(id.clone())) });
             v.push(if st.cfg.bar.icons.contains_key(id) { i(g::RESTART, tr("Original icon"), Act::ResetIcon(id.clone())) } else { i(g::PICTURE, tr("Change icon…"), Act::ChooseIcon(id.clone())) });
+            let targets: Vec<String> = if st.selected_apps.contains(id) && st.selected_apps.len() > 1 {
+                st.selected_apps.clone()
+            } else {
+                vec![id.clone()]
+            };
+            let mut groups: Vec<String> = st.cfg.bar.app_groups.values().cloned().collect();
+            for preset in ["Browsers", "Dev", "Chat & Mail", "Media", "Trading", "System", "Apps"] {
+                groups.push(preset.to_owned());
+            }
+            groups.sort();
+            groups.dedup();
+            let suffix = if targets.len() > 1 { format!(" ({})", targets.len()) } else { String::new() };
+            v.push(None);
+            for grp in &groups {
+                let ts = targets.clone();
+                let gn = grp.clone();
+                v.push(i(g::APPS, &format!("{}{}: {}", tr("Move to group"), suffix, grp), Act::Set(Rc::new(move |cfg| {
+                    cfg.bar.group_mode = smooth_core::config::GroupMode::Manual;
+                    for t in &ts {
+                        cfg.bar.set_app_group(t, Some(&gn));
+                    }
+                }))));
+            }
+            {
+                let ts = targets.clone();
+                let next_n = groups.len() + 1;
+                let gn = format!("Group {next_n}");
+                v.push(i(g::ADD, &format!("{} ({gn}){suffix}", tr("New group")), Act::Set(Rc::new(move |cfg| {
+                    cfg.bar.group_mode = smooth_core::config::GroupMode::Manual;
+                    for t in &ts {
+                        cfg.bar.set_app_group(t, Some(&gn));
+                    }
+                }))));
+            }
+            if targets.iter().any(|t| st.cfg.bar.app_groups.contains_key(t)) {
+                let ts = targets;
+                v.push(i(g::CLOSE, &format!("{}{suffix}", tr("Clear group")), Act::Set(Rc::new(move |cfg| {
+                    for t in &ts {
+                        cfg.bar.set_app_group(t, None);
+                    }
+                }))));
+            }
             v.push(i(g::HIDE, tr("Hide from the bar"), Act::HideApp(id.clone())));
             if open {
                 v.push(None);

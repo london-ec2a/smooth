@@ -513,12 +513,14 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
         for (gi, (_gname, gids)) in groups.iter().enumerate() {
             let ri = if col < half { 0 } else { 1 };
             if placed_any[ri] && gi > 0 {
-                let div_x = row_x[ri] + 2.0;
-                let div_y = ri as f32 * row_h + 6.0;
-                if let Some(ui) = &mut f.ui {
-                    ui.p.fill(rect(div_x, div_y, 1.0, row_h - 12.0), 0.5, c.faint.alpha(0.35));
-                }
-                row_x[ri] += 6.0;
+                row_x[ri] += 8.0;
+            }
+            let group_x = row_x[ri];
+            let group_w = gids.len() as f32 * SLOT;
+            if let Some(ui) = &mut f.ui {
+                let gr = rect(group_x, ri as f32 * row_h + 2.0, group_w, row_h - 4.0);
+                ui.p.fill(gr, 10.0, c.card.alpha(0.55));
+                ui.p.stroke(gr, 10.0, 1.0, c.faint.alpha(0.18));
             }
             for id in gids {
                 let Some(t) = tasks[..n].iter().find(|t| &t.id == id) else { continue };
@@ -527,6 +529,10 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
                     let name = st.app_name(&t.id);
                     let on = t.windows.contains(&st.active);
                     let alert = st.alert(t);
+                    let sel = st.selected_apps.contains(&t.id);
+                    if sel {
+                        ui.p.stroke(r.center(36.0, row_h - 6.0), 8.0, 1.5, c.accent);
+                    }
                     let open = if t.windows.is_empty() { String::new() } else { format!(", {}", plural(t.windows.len() as u64, "window", "windows")) };
                     let s = ui.spot(r.center(38.0, row_h - 4.0), &format!("{name}{open}"), 11.0, Act::App(t.id.clone()));
                     s.alt = Act::Open(What::Menu(Menu::App(t.id.clone())));

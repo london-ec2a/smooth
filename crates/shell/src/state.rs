@@ -365,6 +365,9 @@ pub struct State {
     pub tasks: Vec<Task>,
     pub order: Vec<String>,
     pub taskbar_pins: Vec<String>,
+    /// Multi-selected app IDs (Ctrl+click / Shift+click) for batch group moves.
+    pub selected_apps: Vec<String>,
+    pub select_anchor: Option<String>,
     /// The same pins as Windows keeps them.
     pub shortcuts: Vec<smooth_core::tasks::Shortcut>,
     pub icons: RefCell<HashMap<String, Option<Rc<Bitmap>>>>,
@@ -453,6 +456,8 @@ impl State {
             names: Default::default(),
             active: 0,
             attention: Default::default(),
+            selected_apps: vec![],
+            select_anchor: None,
             agents: None,
             tasks: vec![],
             order: vec![],
